@@ -56,7 +56,8 @@ public:
   target=std::pow(2.f,(note-midi)*(*params.getRawParameterValue("amount"))/12.f);
  }
  bool hasEditor() const override{return true;}
- juce::AudioProcessorEditor* createEditor() override{return new juce::GenericAudioProcessorEditor(*this);}
+ juce::AudioProcessorEditor* createEditor() override;
+ juce::AudioProcessorValueTreeState& state(){return params;}
  double getTailLengthSeconds() const override{return 0.1;}
  bool acceptsMidi() const override{return false;} bool producesMidi() const override{return false;}
  int getNumPrograms() override{return 1;} int getCurrentProgram() override{return 0;}
@@ -68,4 +69,49 @@ private:
  juce::AudioProcessorValueTreeState params;
  std::vector<float> ring,history; double sr=44100; int pos=0,hp=0,count=0; float phase=0,ratio=1,target=1;
 };
+class DragonEditor final : public juce::AudioProcessorEditor {
+ using SliderAttachment=juce::AudioProcessorValueTreeState::SliderAttachment;
+ using ComboAttachment=juce::AudioProcessorValueTreeState::ComboBoxAttachment;
+ juce::Slider amount, speed;
+ juce::ComboBox key, scale;
+ std::unique_ptr<SliderAttachment> a,b;
+ std::unique_ptr<ComboAttachment> c,d;
+public:
+ explicit DragonEditor(Dragon& p):AudioProcessorEditor(p) {
+  for(auto* k:{&amount,&speed}) {
+   addAndMakeVisible(k); k->setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
+   k->setTextBoxStyle(juce::Slider::TextBoxBelow,false,70,22);
+   k->setColour(juce::Slider::rotarySliderFillColourId,juce::Colour(0xff63f5a0));
+   k->setColour(juce::Slider::rotarySliderOutlineColourId,juce::Colour(0xff34443e));
+   k->setColour(juce::Slider::textBoxTextColourId,juce::Colours::white);
+   k->setColour(juce::Slider::textBoxOutlineColourId,juce::Colours::transparentBlack);
+  }
+  for(auto* k:{&key,&scale}) {addAndMakeVisible(k);k->setColour(juce::ComboBox::backgroundColourId,juce::Colour(0xff182720)); k->setColour(juce::ComboBox::textColourId,juce::Colours::white);}
+  int i=1; for(auto n:{"C","C#","D","D#","E","F","F#","G","G#","A","A#","B"}) key.addItem(n,i++);
+  scale.addItem("Chromatic",1);scale.addItem("Major",2);scale.addItem("Minor",3);
+  a=std::make_unique<SliderAttachment>(p.state(),"amount",amount);
+  b=std::make_unique<SliderAttachment>(p.state(),"speed",speed);
+  c=std::make_unique<ComboAttachment>(p.state(),"key",key);
+  d=std::make_unique<ComboAttachment>(p.state(),"scale",scale);
+  setSize(660,360);
+ }
+ void paint(juce::Graphics& g) override {
+  g.fillAll(juce::Colour(0xff101816));
+  g.setColour(juce::Colour(0xff1c2c25));g.fillRoundedRectangle(12,12,636,62,12);
+  g.setColour(juce::Colour(0xff63f5a0));g.setFont(juce::Font(27.0f,juce::Font::bold));g.drawText("DRAGON TUNE",28,16,300,38,juce::Justification::left);
+  g.setFont(12.0f);g.drawText("VOCAL PITCH CORRECTION  /  EXPERIMENTAL",29,51,390,16,juce::Justification::left);
+  g.setColour(juce::Colour(0xff23392e));g.fillRoundedRectangle(420,90,220,250,12);
+  juce::Path dragon;
+  dragon.startNewSubPath(450,220);dragon.lineTo(478,165);dragon.lineTo(466,130);dragon.lineTo(510,160);dragon.lineTo(549,133);dragon.lineTo(541,167);dragon.lineTo(602,188);dragon.lineTo(579,207);dragon.lineTo(548,202);dragon.lineTo(568,225);dragon.lineTo(530,218);dragon.lineTo(502,267);dragon.lineTo(500,229);dragon.lineTo(475,250);dragon.closeSubPath();
+  g.setColour(juce::Colour(0xff63f5a0));g.strokePath(dragon,juce::PathStrokeType(3));
+  g.fillEllipse(540,176,8,5);
+  g.setColour(juce::Colours::white);g.setFont(15.0f);
+  g.drawText("CORRECTION",30,94,150,24,juce::Justification::centred);
+  g.drawText("SPEED",205,94,150,24,juce::Justification::centred);
+  g.drawText("KEY",32,245,150,20,juce::Justification::left);
+  g.drawText("SCALE",207,245,150,20,juce::Justification::left);
+ }
+ void resized() override {amount.setBounds(30,120,150,115);speed.setBounds(205,120,150,115);key.setBounds(32,273,150,32);scale.setBounds(207,273,150,32);}
+};
+juce::AudioProcessorEditor* Dragon::createEditor(){return new DragonEditor(*this);}
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter(){return new Dragon();}
