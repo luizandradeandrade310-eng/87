@@ -13,7 +13,7 @@ public:
   return p;
  }
  const juce::String getName() const override {return "Dragon Tune";}
- void prepareToPlay(double s,int) override {sr=s; ring.assign(65536,0); history.assign(2048,0); pos=hp=count=0; phase=0; ratio=1;}
+ void prepareToPlay(double s,int) override {sr=s; ring.assign(65536,0); history.assign(2048,0); pos=hp=count=0; phase=0; ratio=target=1;}
  void releaseResources() override {}
  bool isBusesLayoutSupported(const BusesLayout& l) const override {return l.getMainInputChannelSet()==juce::AudioChannelSet::mono() && l.getMainOutputChannelSet()==juce::AudioChannelSet::mono();}
  void processBlock(juce::AudioBuffer<float>& b,juce::MidiBuffer&) override {
@@ -23,7 +23,9 @@ public:
    float in=x[i]; history[hp]=in; hp=(hp+1)&2047;
    if(++count>=512){count=0; detect();}
    float speed=*params.getRawParameterValue("speed");
-   ratio+= (target-ratio)*speed*0.02f;
+   // Speed is a normalized response control; high values converge faster.
+   const float tau=0.001f+0.15f*(1.0f-speed)*(1.0f-speed);
+   ratio+=(target-ratio)*(1.0f-std::exp(-1.0f/(float(sr)*tau)));
    ring[pos]=in;
    // Two crossfaded variable-delay taps; delay slope controls pitch.
    float p2=phase+0.5f; if(p2>=1) p2-=1;
