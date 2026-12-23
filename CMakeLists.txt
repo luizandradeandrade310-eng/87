@@ -1,0 +1,8 @@
+cmake_minimum_required(VERSION 3.22)
+project(DragonTune VERSION 0.1.0)
+set(CMAKE_CXX_STANDARD 17)
+add_subdirectory(JUCE)
+juce_add_plugin(DragonTune COMPANY_NAME "Dragon Audio" PLUGIN_MANUFACTURER_CODE Drgn PLUGIN_CODE Dt01 FORMATS VST3 PRODUCT_NAME "Dragon Tune")
+target_sources(DragonTune PRIVATE Plugin.cpp)
+target_compile_definitions(DragonTune PUBLIC JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0)
+target_link_libraries(DragonTune PRIVATE juce::juce_audio_utils juce::juce_dsp PUBLIC juce::juce_recommended_config_flags)
